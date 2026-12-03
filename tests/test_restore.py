@@ -65,8 +65,7 @@ class TestManifestDiscovery(unittest.TestCase):
         os.utime(mode_file, (100, 100))
         os.utime(doze_file, (200, 200))
 
-        with patch.object(restore_mod, "__file__", os.path.join(tmp, "scripts", "restore.py")):
-            os.makedirs(os.path.join(tmp, "scripts"), exist_ok=True)
+        with patch.object(restore_mod, "backups_dir", return_value=backups):
             found = restore_mod.get_latest_manifest()
             self.assertIsNotNone(found)
             self.assertEqual(os.path.realpath(found), os.path.realpath(mode_file))

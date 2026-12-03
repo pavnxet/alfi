@@ -52,7 +52,19 @@ Disabling an upstream service without disabling downstream apps causes crashes o
 - `com.android.launcher3` (AOSP Launcher)
 > **Safety Rule**: Disabling a system launcher is **strictly blocked** unless a verified third-party launcher (e.g. Nova Launcher) is confirmed installed and active.
 
-### D. System Software Updates (OTA Integrity)
+### D. Core App Roles (Dialer, SMS, Clock, Contacts)
+A phone whose only dialer, messaging, clock or contacts app is disabled is unusable in the way that matters. Every plan keeps at least one app per role, whichever brand it comes from:
+
+| Role | Packages considered |
+| :--- | :--- |
+| `dialer` | `com.samsung.android.dialer`, `com.google.android.dialer`, `com.android.dialer`, `com.oneplus.dialer` |
+| `sms` | `com.samsung.android.messaging`, `com.google.android.apps.messaging`, `com.android.messaging`, `com.oneplus.mms` |
+| `clock` | `com.sec.android.app.clockpackage`, `com.google.android.deskclock`, `com.android.deskclock`, `com.coloros.alarmclock` |
+| `contacts` | `com.samsung.android.app.contacts`, `com.google.android.contacts`, `com.android.contacts` |
+
+> **Safety Rule**: a package in a role set is **blocked** when disabling it would leave no installed app for that role. Install a second dialer (or SMS / clock / contacts app) and the OEM one becomes removable again. This guard also runs on the profile path (`alfi optimize`), and on database entries re-tagged by `alfi update` from upstream UAD lists.
+
+### E. System Software Updates (OTA Integrity)
 Disabling OTA engines blocks security patches and Android version upgrades. The following packages are strictly protected:
 - `com.oplus.ota` (Realme / ColorOS OTA engine)
 - `com.oplus.romupdate` (Security patch delta verifier)

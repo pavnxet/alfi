@@ -25,6 +25,7 @@ if SCRIPTS_DIR not in sys.path:
 
 from connect import run_adb, get_connected_devices, get_device_info, validate_package_name
 from device_tracker import get_device_fingerprint, log_device_action
+from paths import backups_dir
 
 VALID_FILTERS = ["speed", "speed-profile", "everything", "verify"]
 
@@ -104,8 +105,7 @@ def create_compile_manifest(
     timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
     safe_model = device_info.get("model", "unknown").replace(" ", "_")
     manifest_name = f"compile_manifest_{safe_model}_{timestamp}.json"
-    manifest_dir = os.path.join(os.path.dirname(__file__), "..", "backups")
-    os.makedirs(manifest_dir, exist_ok=True)
+    manifest_dir = backups_dir()
     manifest_path = os.path.join(manifest_dir, manifest_name)
 
     data = {
@@ -161,7 +161,7 @@ def main():
     if args.reset_manifest:
         manifest_path = args.reset_manifest
         if not os.path.exists(manifest_path):
-            manifest_path = os.path.join(os.path.dirname(__file__), "..", "backups", args.reset_manifest)
+            manifest_path = os.path.join(backups_dir(), args.reset_manifest)
         if not os.path.exists(manifest_path):
             print(f"❌ Manifest not found: {args.reset_manifest}")
             sys.exit(1)

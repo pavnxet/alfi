@@ -14,6 +14,7 @@ nothing about *when* the tool mutates the device changed:
 import json
 import os
 import sys
+import tempfile
 import unittest
 from unittest.mock import patch
 
@@ -27,10 +28,10 @@ class TestManifestOrdering(unittest.TestCase):
 
     def test_manifest_exists_when_first_mutation_runs(self):
         seen = {}
+        manifest_dir = tempfile.mkdtemp()
 
         def fake_apply(pkg, want, serial=None, dry_run=False, user_id=0, sdk_level=31):
             # Look for the manifest at the moment the first package is touched.
-            manifest_dir = os.path.join(os.path.dirname(modes.__file__), "..", "backups")
             found = []
             if os.path.isdir(manifest_dir):
                 for name in os.listdir(manifest_dir):
@@ -58,7 +59,8 @@ class TestManifestOrdering(unittest.TestCase):
             },
         }
 
-        with patch.object(modes, "plan_mode_optimization", return_value=plan), \
+        with patch.object(modes, "backups_dir", return_value=manifest_dir), \
+             patch.object(modes, "plan_mode_optimization", return_value=plan), \
              patch.object(modes, "apply_package_state", side_effect=fake_apply), \
              patch.object(modes, "get_installed_packages", return_value={"com.example.bloat"}), \
              patch.object(modes, "export_on_device_manifest", return_value=None), \

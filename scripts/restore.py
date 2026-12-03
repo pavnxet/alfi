@@ -19,6 +19,7 @@ if sys.stderr and hasattr(sys.stderr, "reconfigure"):
     sys.stderr.reconfigure(encoding="utf-8", errors="replace")
 
 from connect import get_connected_devices, get_device_info
+from paths import backups_dir
 from operations import apply_package_state
 
 def get_latest_manifest() -> Optional[str]:
@@ -28,7 +29,7 @@ def get_latest_manifest() -> Optional[str]:
     restore_manifest_*.json, so both are candidates; anything without a
     packages key (doze/bench side files) is skipped.
     """
-    manifest_dir = os.path.join(os.path.dirname(__file__), "..", "backups")
+    manifest_dir = backups_dir()
     if not os.path.exists(manifest_dir):
         return None
     candidates = glob.glob(os.path.join(manifest_dir, "*.json"))

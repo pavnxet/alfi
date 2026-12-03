@@ -21,10 +21,11 @@ import os
 import sys
 
 import connect
+from paths import backups_dir
 from operations import get_package_state
 from ui import ui as get_ui
 
-BACKUPS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "backups")
+BACKUPS = backups_dir()
 BASELINE = "verify_baseline.json"
 
 
