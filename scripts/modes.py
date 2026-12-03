@@ -31,6 +31,7 @@ from operations import apply_package_state, get_package_state
 from tweak_ui import set_animation_scale, trim_system_cache
 from appops_restrict import set_appops_restriction, set_standby_bucket, PRESET_BACKGROUND_HOGS
 from compile_speed import compile_package
+from paths import backups_dir
 
 def clear_screen():
     """Clear terminal screen and wipe scrollback buffer for a smooth app-like redraw."""
@@ -77,6 +78,34 @@ LAUNCHER_PACKAGES: Set[str] = {
     "com.google.android.apps.nexuslauncher",
     "com.android.launcher3",
     "com.oppo.launcher"
+}
+
+# Packages that are the user's only way to do something essential. One per role
+# must always survive; disabling the last one is what issue #1 reported.
+CORE_ROLE_PACKAGES: Dict[str, Set[str]] = {
+    "dialer": {
+        "com.samsung.android.dialer",
+        "com.google.android.dialer",
+        "com.android.dialer",
+        "com.oneplus.dialer"
+    },
+    "sms": {
+        "com.samsung.android.messaging",
+        "com.google.android.apps.messaging",
+        "com.android.messaging",
+        "com.oneplus.mms"
+    },
+    "clock": {
+        "com.sec.android.app.clockpackage",
+        "com.google.android.deskclock",
+        "com.android.deskclock",
+        "com.coloros.alarmclock"
+    },
+    "contacts": {
+        "com.samsung.android.app.contacts",
+        "com.google.android.contacts",
+        "com.android.contacts"
+    }
 }
 
 MODE_CONFIGS = {
@@ -271,7 +300,19 @@ def validate_package_dependencies(
                 })
                 continue
 
-        # Check 4: Dependent apps still installed and active
+        # Check 4: Core app roles (dialer / SMS / clock / contacts)
+        role = next((r for r, group in CORE_ROLE_PACKAGES.items() if pkg in group), None)
+        if role:
+            role_pkgs = CORE_ROLE_PACKAGES[role]
+            remaining = [p for p in role_pkgs if (p in installed_packages and p not in planned_disable_set)]
+            if not remaining:
+                blocked.append({
+                    "package": pkg,
+                    "reason": f"CORE APP SAFETY: disabling this leaves the device with no {role} app."
+                })
+                continue
+
+        # Check 5: Dependent apps still installed and active
         deps = dependents_map.get(pkg, [])
         active_dependents = [d for d in deps if (d in installed_packages and d not in planned_disable_set)]
         if active_dependents:
@@ -364,7 +405,7 @@ def export_on_device_manifest(manifest_data: Dict[str, Any], serial: Optional[st
     Enables rootless Shizuku/rish recovery directly on the handset without a PC.
     """
     prefix = ["-s", serial] if serial else []
-    tmp_path = os.path.join(os.path.dirname(__file__), "..", "backups", ".sdcard_manifest_tmp.json")
+    tmp_path = os.path.join(backups_dir(), ".sdcard_manifest_tmp.json")
     try:
         os.makedirs(os.path.dirname(tmp_path), exist_ok=True)
         with open(tmp_path, "w", encoding="utf-8") as f:
@@ -541,8 +582,7 @@ def execute_mode_optimization(
 
     timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
     manifest_id = f"mode_{mode}_{timestamp}"
-    manifest_dir = os.path.join(os.path.dirname(__file__), "..", "backups")
-    os.makedirs(manifest_dir, exist_ok=True)
+    manifest_dir = backups_dir()
     manifest_path = os.path.join(manifest_dir, f"{manifest_id}.json")
 
     results = {

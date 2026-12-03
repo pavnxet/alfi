@@ -685,9 +685,10 @@ ALFi is built so that **nothing it does is a one-way door.**
 | Safety layer | How it protects you |
 | :--- | :--- |
 | **Disable, never delete** | Packages are disabled (`disable-user`), so app data stays intact and apps can be re-enabled at any time |
-| **Pre-flight manifest & fsync** | A timestamped JSON snapshot is saved and `os.fsync()`-flushed to `backups/` *before* the first package disable call |
+| **Pre-flight manifest & fsync** | A timestamped JSON snapshot is saved and `os.fsync()`-flushed to `~/.local/share/alfi/backups/` (`$ALFI_BACKUPS_DIR` / `$XDG_DATA_HOME` respected) *before* the first package disable call, so reinstalling ALFi cannot delete your rollback plan |
 | **On-device manifest mirror** | A copy is written to `/sdcard/.lagfixer_manifest.json` so you can restore via Shizuku (`rish`) with no PC |
 | **Strict allowlist** | OTA updaters, Google Play Services, WebView, telephony / emergency dialers, OEM account logins, banking apps and Widevine L1 are never touched |
+| **Core app roles** | Disabling is blocked if it would leave no dialer, SMS, clock or contacts app on the device — whichever brand supplies it |
 | **Dependency graph** | Disabling is blocked if an installed app depends on the target (e.g. Samsung Account → Galaxy Wearable / Galaxy Store) |
 | **State verification** | Results are confirmed through `pm list packages -e/-d/-u` and `dumpsys package`, with a fallback ladder |
 | **Dry-run everywhere** | Add `--dry-run` to preview any operation |

@@ -1732,7 +1732,8 @@
         },
         "com.samsung.android.app.contacts": {
           "name": "Contacts",
-          "tier": "Advanced",
+          "tier": "Unsafe",
+          "core_role": "contacts",
           "impact": "Samsung Contacts\nSafe to debloat if you use another contacts app. NOTE: if you do, you will no longer be able to access Contacts from the Samsung dialer app.\nRemoving the contacts app will disable the user from being able to modify the Safety and emergency tab within the Samsung Android native settings app. Specifically the Medical info & Emergency contacts. This information is pulled on the lockscreen by first responders or in emergency sharing mode for emergency contacts."
         },
         "com.samsung.android.fingerprint.service": {
@@ -1747,7 +1748,8 @@
         },
         "com.samsung.android.messaging": {
           "name": "Messaging",
-          "tier": "Advanced",
+          "tier": "Unsafe",
+          "core_role": "sms",
           "impact": "Samsung Messaging app"
         },
         "com.samsung.android.provider.stickerprovider": {
@@ -1850,7 +1852,8 @@
         },
         "com.sec.android.app.clockpackage": {
           "name": "Clockpackage",
-          "tier": "Advanced",
+          "tier": "Unsafe",
+          "core_role": "clock",
           "impact": "Samsung clock"
         },
         "com.sec.android.app.myfiles": {
@@ -2135,7 +2138,8 @@
         },
         "com.samsung.android.dialer": {
           "name": "Dialer",
-          "tier": "Advanced",
+          "tier": "Unsafe",
+          "core_role": "dialer",
           "impact": "Stock Samsung Phone dialer"
         },
         "com.samsung.android.hdmapp": {

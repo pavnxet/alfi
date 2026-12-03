@@ -26,6 +26,7 @@ if SCRIPTS_DIR not in sys.path:
     sys.path.insert(0, SCRIPTS_DIR)
 
 from connect import validate_package_name
+from paths import backups_dir
 
 UPSTREAM_UAD_URL = (
     "https://raw.githubusercontent.com/Universal-Debloater-Alliance/"
@@ -63,7 +64,7 @@ def backup_database() -> str:
     """Create timestamped pre-flight backup snapshot of package_database.json."""
     if not os.path.exists(DB_PATH):
         return ""
-    manifest_dir = os.path.join(os.path.dirname(__file__), "..", "backups")
+    manifest_dir = backups_dir()
     os.makedirs(manifest_dir, exist_ok=True)
     timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
     backup_file = os.path.join(manifest_dir, f"package_database_backup_{timestamp}.json")
@@ -219,7 +220,7 @@ def main():
     if args.restore_backup:
         backup_path = args.restore_backup
         if not os.path.exists(backup_path):
-            backup_path = os.path.join(os.path.dirname(__file__), "..", "backups", args.restore_backup)
+            backup_path = os.path.join(backups_dir(), args.restore_backup)
         if not os.path.exists(backup_path):
             print(f"❌ Backup file not found: {args.restore_backup}")
             sys.exit(1)

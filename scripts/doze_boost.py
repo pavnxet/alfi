@@ -27,6 +27,7 @@ if SCRIPTS_DIR not in sys.path:
     sys.path.insert(0, SCRIPTS_DIR)
 
 from connect import run_adb, get_connected_devices, get_device_info, validate_package_name
+from paths import backups_dir
 
 # Essential system packages that must never be removed from the Doze whitelist
 DOZE_SYSTEM_ALLOWLIST: Set[str] = {
@@ -120,11 +121,10 @@ def create_doze_snapshot(
     tag: str = "pre_clean"
 ) -> str:
     """Save current Doze whitelist snapshot into backups/ directory."""
-    backups_dir = os.path.join(os.path.dirname(__file__), "..", "backups")
-    os.makedirs(backups_dir, exist_ok=True)
+    manifest_dir = backups_dir()
     timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
     manifest_name = f"doze_manifest_{tag}_{timestamp}.json"
-    manifest_path = os.path.join(backups_dir, manifest_name)
+    manifest_path = os.path.join(manifest_dir, manifest_name)
 
     device_info = get_device_info(serial) if serial else {"brand": "Generic", "model": "Android"}
 

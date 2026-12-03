@@ -32,6 +32,7 @@ if SCRIPTS_DIR not in sys.path:
     sys.path.insert(0, SCRIPTS_DIR)
 
 from connect import run_adb, get_connected_devices, get_device_info, validate_package_name
+from paths import backups_dir
 from device_tracker import get_device_fingerprint, log_device_action
 from operations import apply_package_state
 
@@ -44,6 +45,13 @@ CRITICAL_SYSTEM_COMPONENTS = {
         "com.samsung.android.dialer",
         "com.samsung.android.incallui",
         "com.android.server.telecom"
+    ],
+    "Messages, Clock & Contacts": [
+        "com.samsung.android.messaging",
+        "com.samsung.android.app.contacts",
+        "com.sec.android.app.clockpackage",
+        "com.google.android.apps.messaging",
+        "com.google.android.deskclock"
     ],
     "Package Management & Permissions": [
         "com.google.android.packageinstaller",
@@ -92,7 +100,7 @@ def create_rescue_snapshot(
     timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
     safe_model = device_info.get("model", "unknown").replace(" ", "_")
     manifest_name = f"rescue_snapshot_{safe_model}_{timestamp}.json"
-    manifest_dir = os.path.join(os.path.dirname(__file__), "..", "backups")
+    manifest_dir = backups_dir()
     os.makedirs(manifest_dir, exist_ok=True)
     manifest_path = os.path.join(manifest_dir, manifest_name)
 
@@ -183,7 +191,7 @@ def rescue_single_package(
 
 def find_all_manifests() -> List[Dict[str, Any]]:
     """Scan backups/ for all manifest types."""
-    manifest_dir = os.path.join(os.path.dirname(__file__), "..", "backups")
+    manifest_dir = backups_dir()
     if not os.path.exists(manifest_dir):
         return []
     files = glob.glob(os.path.join(manifest_dir, "*.json"))

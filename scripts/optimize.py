@@ -21,6 +21,8 @@ if sys.stderr and hasattr(sys.stderr, "reconfigure"):
 
 from connect import run_adb, get_connected_devices, get_device_info
 from operations import apply_package_state
+from paths import backups_dir
+from modes import validate_package_dependencies, export_on_device_manifest
 
 UAD_LIST_URL = "https://raw.githubusercontent.com/Universal-Debloater-Alliance/universal-android-debloater-next-generation/main/resources/assets/uad_lists.json"
 
@@ -65,6 +67,28 @@ def update_database_from_upstream():
         print(f"✅ Successfully merged {new_count} new packages and updated {mod_count} definitions into package_database.json!")
     except Exception as e:
         print(f"❌ Failed to fetch upstream package definitions: {e}")
+
+def select_packages(installed_pkgs, target_categories, db):
+    """Candidates for a profile, filtered through the same safety gates the modes use.
+
+    Without this the profile path bypassed every guard (dialer, SMS, clock,
+    contacts, keyboards, launchers) that the mode engine applies.
+    """
+    candidates = []
+    metadata = {}
+    for cat_key in target_categories:
+        cat_data = db.get("categories", {}).get(cat_key, {})
+        for pkg, meta in cat_data.get("packages", {}).items():
+            if pkg in installed_pkgs and meta.get("tier") in ["Recommended", "Advanced"]:
+                candidates.append(pkg)
+                metadata[pkg] = meta
+
+    approved, blocked = validate_package_dependencies(candidates, set(installed_pkgs), db)
+    to_disable = [
+        (pkg, metadata[pkg].get("name", pkg), metadata[pkg].get("tier", ""), metadata[pkg].get("impact", ""))
+        for pkg in approved
+    ]
+    return to_disable, blocked
 
 def get_installed_packages(user_id: int = 0, serial=None):
     """Retrieve all installed packages on the device for target user."""
@@ -154,16 +178,12 @@ def main():
 
     # Collect candidate packages
     installed_pkgs = get_installed_packages(user_id=args.user, serial=target_serial)
-    to_disable = []
-    
-    for cat_key in target_categories:
-        cat_data = db["categories"].get(cat_key, {})
-        for pkg, meta in cat_data.get("packages", {}).items():
-            if pkg in installed_pkgs:
-                if meta.get("tier") in ["Recommended", "Advanced"]:
-                    to_disable.append((pkg, meta["name"], meta["tier"], meta["impact"]))
-                elif meta.get("tier") == "Unsafe" and not args.json:
-                    print(f"  🛡️ PROTECTED (ALLOWLIST): Skipping critical package {pkg} ({meta['name']})")
+    to_disable, blocked = select_packages(installed_pkgs, target_categories, db)
+
+    if blocked and not args.json:
+        print(f"\n🛡️ Safety gates blocked {len(blocked)} package(s):")
+        for item in blocked:
+            print(f"  • {item['package']}: {item['reason']}")
 
     if not to_disable:
         if args.json:
@@ -182,8 +202,7 @@ def main():
     # Generate Pre-flight Restore Manifest
     timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
     manifest_name = f"restore_manifest_{info['model']}_{timestamp}.json"
-    manifest_dir = os.path.join(os.path.dirname(__file__), "..", "backups")
-    os.makedirs(manifest_dir, exist_ok=True)
+    manifest_dir = backups_dir()
     manifest_path = os.path.join(manifest_dir, manifest_name)
 
     manifest_data = {
@@ -206,9 +225,12 @@ def main():
     if not args.dry_run:
         with open(manifest_path, "w", encoding="utf-8") as f:
             json.dump(manifest_data, f, indent=2)
+            f.flush()
+            os.fsync(f.fileno())
+        export_on_device_manifest(manifest_data, serial=target_serial)
         if not args.json:
             print(f"\n📁 PRE-FLIGHT BACKUP CREATED:")
-            print(f"   Saved to: backups/{manifest_name}")
+            print(f"   Saved to: {manifest_path}")
             print("   (Restore anytime: python scripts/restore.py --manifest latest)")
 
     # Execute Safe Disables via verified state machine
